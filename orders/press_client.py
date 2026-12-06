@@ -59,5 +59,17 @@ class PressClient:
     def query_touchup_evidence(self, touchup_id):
         return self._request('/evidence/touchup', touchup_id=touchup_id)['receipt']
 
+    def query_sheet_bundle(self, order_id, paper_id):
+        return self._request('/evidence/sheet', order_id=order_id, paper_id=paper_id)
+
     def query_sheet_evidence(self, order_id, paper_id):
-        return self._request('/evidence/sheet', order_id=order_id, paper_id=paper_id)['receipts']
+        return self.query_sheet_bundle(order_id, paper_id)['receipts']
+
+    def register_pilot_sheet(self, order_id, paper_id, edition_id, faces):
+        return self._request('/pilot-sheet', {
+            'order_id': order_id, 'paper_id': paper_id,
+            'edition_id': edition_id, 'faces': faces})
+
+    def cutover_delivery(self, delivery_id, order_id):
+        return self._request('/cutover', {
+            'delivery_id': delivery_id, 'order_id': order_id})

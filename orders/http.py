@@ -2,7 +2,7 @@ import argparse
 from contextlib import closing
 
 from delivery.lookup import get_delivery
-from delivery.seal import init_deliveries, seal_delivery
+from delivery.seal import DeliveryPending, init_deliveries, seal_delivery
 from inspection.recheck import init_inspections, inspect_sheet
 from orders.attempts import init_order_attempts
 from orders.issue import get_sheet_order, init_sheet_orders, is_known_paper, issue_sheet
@@ -34,7 +34,7 @@ class WorkshopHandler(JsonHandler):
         if path == '/proof':
             return 200, register_proof(db, body).as_dict()
         if path == '/sheet':
-            return 200, issue_sheet(db, body).as_dict()
+            return 200, issue_sheet(db, body, press).as_dict()
         if path == '/load':
             paper_id = identifier(body.get('paper_id'), 'paper_id')
             if not is_known_paper(db, paper_id):
@@ -51,7 +51,10 @@ class WorkshopHandler(JsonHandler):
         if path == '/deliver':
             delivery_id = identifier(body.get('delivery_id'), 'delivery_id')
             order_id = identifier(body.get('order_id'), 'order_id')
-            return 200, seal_delivery(db, press, delivery_id, order_id).as_dict()
+            outcome = seal_delivery(db, press, delivery_id, order_id)
+            if isinstance(outcome, DeliveryPending):
+                return 202, {'state': 'pending'}
+            return 200, outcome.as_dict()
         raise KeyError('unknown_path')
 
     def _get(self, db, press, path, query):

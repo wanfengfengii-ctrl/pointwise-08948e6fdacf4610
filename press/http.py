@@ -1,6 +1,8 @@
 import argparse
 from contextlib import closing
 
+from press.cutover import CUTOVER_PATHS, cutover_delivery, init_cutover, register_pilot_sheet
+from press.damage import init_damages, list_sheet_damages, register_damage
 from press.impressions import ImpressionCommand, execute_impression, init_impressions
 from press.loading import get_active_loading, init_loadings, load_paper
 from press.receipts import (init_press_receipts, lookup_attempt, read_sheet_evidence,
@@ -22,6 +24,12 @@ class PressHandler(JsonHandler):
                 return 200, new.as_dict()
             if method == 'POST' and path == '/impress':
                 return 200, execute_impression(db, ImpressionCommand.parse(body))
+            if method == 'POST' and path == '/damage':
+                return 200, register_damage(db, body)
+            if method == 'POST' and path == '/pilot-sheet':
+                return 200, register_pilot_sheet(db, body)
+            if method == 'POST' and path in CUTOVER_PATHS:
+                return 200, cutover_delivery(db, body)
             if method == 'GET':
                 return 200, self._read(db, path, query)
             raise KeyError('unknown_path')
@@ -42,7 +50,9 @@ class PressHandler(JsonHandler):
             order_id = one_query(query, 'order_id')
             paper_id = one_query(query, 'paper_id')
             receipts = read_sheet_evidence(db, order_id, paper_id)
-            return {'receipts': [receipt.as_dict() for receipt in receipts]}
+            damages = list_sheet_damages(db, order_id, paper_id)
+            return {'receipts': [receipt.as_dict() for receipt in receipts],
+                    'damages': damages}
         raise KeyError('unknown_path')
 
 
@@ -51,6 +61,8 @@ def init_press(database):
         init_loadings(db)
         init_impressions(db)
         init_press_receipts(db)
+        init_damages(db)
+        init_cutover(db)
 
 
 def serve_press(database, port):

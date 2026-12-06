@@ -116,6 +116,15 @@ def execute_impression(db, command):
             return prior.outcome
         receipt = _existing_receipt(db, command, obligation)
         if receipt is None:
+            # A pilot paper whose final delivery cutover is established rejects
+            # new strikes, including in-flight first impressions that have not
+            # landed yet.  Re-claims of existing requests/touchups were served
+            # above and remain available.
+            finalized = db.execute(
+                'SELECT 1 FROM delivery_cutoffs WHERE paper_id = ? LIMIT 1',
+                (command.paper_id,)).fetchone()
+            if finalized is not None:
+                raise Conflict('paper_finalized')
             loading = get_active_loading(db)
             reason = _refusal(loading, command)
             if reason is not None:
