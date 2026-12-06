@@ -1,0 +1,13 @@
+{
+  "proof": {
+    "edition_id": "E1",
+    "source": "春季开放日原稿",
+    "faces": {
+      "front": {"width": 4, "height": 3, "cells": [[1, 0], [2, 1]]},
+      "back": {"width": 4, "height": 3, "cells": [[0, 0]]}
+    }
+  },
+  "sheet": {"order_id": "O1", "paper_id": "P1", "edition_id": "E1"},
+  "touchup": {"touchup_id": "T1", "order_id": "O1", "face": "back", "cell": [0, 0]},
+  "delivery": {"delivery_id": "D1", "order_id": "O1"}
+}
